@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heart Firework Pro</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+    overflow:hidden;
+    background:radial-gradient(circle at bottom,#0a0a1a,#000);
+    font-family:'Segoe UI',sans-serif;
+}
+
+/* BOTÓN PROFESIONAL */
+.controls{
+    position:fixed;
+    bottom:40px;
+    left:50%;
+    transform:translateX(-50%);
+    z-index:10;
+}
+
+.btn{
+    padding:12px 30px;
+    border-radius:40px;
+    border:1px solid rgba(255,255,255,0.2);
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(10px);
+    color:#fff;
+    font-weight:600;
+    letter-spacing:.5px;
+    cursor:pointer;
+    transition:all .3s ease;
+    box-shadow:0 0 20px rgba(255,77,109,.4);
+}
+
+.btn:hover{
+    transform:translateY(-4px);
+    box-shadow:0 0 35px rgba(255,77,109,.7);
+}
+
+/* MENSAJE */
+.message{
+    position:absolute;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-40%);
+    font-size:clamp(1.2rem,3vw,2rem);
+    font-weight:bold;
+    color:#fff;
+    opacity:0;
+    transition:all 1.2s cubic-bezier(.22,.68,0,1);
+    text-shadow:0 0 25px #ff4d6d;
+    pointer-events:none;
+    text-align:center;
+    padding:0 20px;
+}
+
+.message.show{
+    opacity:1;
+    transform:translate(-50%,-50%);
+}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div class="message" id="msg"></div>
+
+<div class="controls">
+<button class="btn" onclick="launch()">Da click</button>
+</div>
+
+<script>
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+const msg=document.getElementById("msg");
+
+let w,h,ratio;
+let particles=[];
+let heartFormationProgress=0;
+
+const frases=[
+"Gracias a ti, mis días son más felices. ❤️",
+"Contigo todo es más bonito ✨",
+"Eres mi notificación favorita 🌟",
+"Amarte es mi cosa favorita 💖",
+"Eres mi casualidad más hermosa 💫",
+"Gracias por existir 💕",
+"Es asombroso lo lejos que estás y lo cerca que te siento 💞",
+"Algún día la distancia morirá de celos al vernos juntos🌙",
+"Siempre tú, siempre nosotros ❤️",
+"Tu amor me inspira cada día ✨",
+"Te amo mi Richi 💘",
+"Contigo todo tiene sentido 💓",
+"Mi corazón es tuyo 💗",
+"Eres mi persona favorita 💝",
+"Amarte es tan natural como respirar 💕",
+"No necesito más, solo tú ❤️",
+"Mi felicidad tiene tu nombre ✨",
+"Eres mi destino favorito 💞",
+"La distancia es temporal, pero nuestro amor es permanente 💘",
+"No importa cuántos kilómetros haya entre nosotros, siempre estás en mi corazón 💖"
+];
+
+function resize(){
+    w=innerWidth;
+    h=innerHeight;
+    ratio=devicePixelRatio||1;
+    canvas.width=w*ratio;
+    canvas.height=h*ratio;
+    canvas.style.width=w+"px";
+    canvas.style.height=h+"px";
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+}
+addEventListener("resize",resize);
+resize();
+
+class Particle{
+    constructor(x,y,vx,vy,size,color){
+        this.x=x;
+        this.y=y;
+        this.vx=vx;
+        this.vy=vy;
+        this.size=size;
+        this.color=color;
+        this.life=1;
+        this.target=null;
+        this.type="normal";
+    }
+
+    update(){
+        if(this.type==="heart"){
+            this.x+=(this.target.x-this.x)*0.06;
+            this.y+=(this.target.y-this.y)*0.06;
+        }else{
+            this.x+=this.vx;
+            this.y+=this.vy;
+        }
+        this.life-=0.01;
+    }
+
+    draw(){
+        ctx.globalAlpha=Math.max(this.life,0);
+        ctx.beginPath();
+        ctx.fillStyle=this.color;
+        ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+        ctx.fill();
+        ctx.globalAlpha=1;
+    }
+}
+
+function launch(){
+
+    msg.classList.remove("show");
+    heartFormationProgress=0;
+
+    const fraseAleatoria=frases[Math.floor(Math.random()*frases.length)];
+    msg.textContent=fraseAleatoria;
+
+    const x=w/2+(Math.random()-0.5)*w*0.3;
+    const rocket=new Particle(x,h,0,-10,3,"#fff");
+    rocket.targetY=h*0.35;
+    rocket.type="rocket";
+    particles.push(rocket);
+}
+
+function createHeart(cx,cy){
+
+    const total=320;
+    const scale=Math.min(w,h)*0.025;
+    const colors=["#ff4d6d","#ff758f","#ff8fa3","#ffc2d1"];
+
+    for(let i=0;i<total;i++){
+        const t=(i/total)*Math.PI*2;
+
+        const x=16*Math.pow(Math.sin(t),3);
+        const y=13*Math.cos(t)
+               -5*Math.cos(2*t)
+               -2*Math.cos(3*t)
+               -Math.cos(4*t);
+
+        const tx=cx+x*scale;
+        const ty=cy-y*scale;
+
+        const p=new Particle(
+            cx,cy,
+            (Math.random()-0.5)*5,
+            (Math.random()-0.5)*5,
+            2,
+            colors[Math.floor(Math.random()*colors.length)]
+        );
+
+        p.type="heart";
+        p.target={x:tx,y:ty};
+        particles.push(p);
+    }
+
+    // Mostrar frase DESPUÉS de que el corazón se haya formado
+    setTimeout(()=>{
+        msg.classList.add("show");
+    },1500);
+}
+
+function animate(){
+    requestAnimationFrame(animate);
+
+    ctx.fillStyle="rgba(0,0,20,0.25)";
+    ctx.fillRect(0,0,w,h);
+
+    for(let i=particles.length-1;i>=0;i--){
+        const p=particles[i];
+
+        if(p.type==="rocket"){
+            p.y+=p.vy;
+
+            particles.push(new Particle(
+                p.x,
+                p.y,
+                (Math.random()-0.5)*1,
+                Math.random()*1,
+                1.5,
+                "orange"
+            ));
+
+            if(p.y<=p.targetY){
+                createHeart(p.x,p.y);
+                particles.splice(i,1);
+                continue;
+            }
+        }
+
+        p.update();
+        p.draw();
+
+        if(p.life<=0){
+            particles.splice(i,1);
+        }
+    }
+}
+
+animate();
+</script>
+</body>
+</html>
